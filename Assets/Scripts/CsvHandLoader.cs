@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Collections.Generic;
 using UnityEngine;
 using System;
+using System.Linq;
 
 [System.Serializable]
 public class HandFrame
@@ -20,11 +21,17 @@ public class HandSequence
 
 public class CsvHandLoader : MonoBehaviour
 {
-    public string csvFileName = "A_droite.csv";
-    public HandSequence sequence = new HandSequence();
+    public string csvFileName = "dataset.csv";
 
-    // Définir un événement ou callback à appeler quand le CSV est chargé
+    // Liste des séquences groupées par label
+    public Dictionary<string, HandSequence> groupedSequences = new Dictionary<string, HandSequence>();
+
+    // Séquence actuellement utilisée
+    public HandSequence currentSequence = new HandSequence();
+    public string currentLabel = "";
+
     public Action OnCsvLoaded;
+    public Action OnVideoChanged;
 
     void Start()
     {
@@ -33,7 +40,7 @@ public class CsvHandLoader : MonoBehaviour
 
     public void LoadCSV(Action callback = null)
     {
-        sequence.frames.Clear();
+        groupedSequences.Clear();
         string path = Path.Combine(Application.streamingAssetsPath, csvFileName);
 
         if (!File.Exists(path))
@@ -54,7 +61,6 @@ public class CsvHandLoader : MonoBehaviour
                 }
 
                 int lineNumber = 1;
-
                 while (!reader.EndOfStream)
                 {
                     lineNumber++;
@@ -70,37 +76,59 @@ public class CsvHandLoader : MonoBehaviour
 
                     var frame = new HandFrame();
                     frame.label = values[0];
-                    if (!int.TryParse(values[1], out frame.frameIndex))
-                    {
-                        Debug.LogWarning($"Ligne {lineNumber} : frame_index invalide.");
+                    if (!int.TryParse(values[3], out frame.frameIndex))
                         continue;
-                    }
 
                     for (int i = 0; i < 21; i++)
                     {
-                        if (float.TryParse(values[2 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
-                            float.TryParse(values[3 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) &&
-                            float.TryParse(values[4 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+                        if (float.TryParse(values[4 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
+                            float.TryParse(values[5 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) &&
+                            float.TryParse(values[6 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
                             frame.landmarks[i] = new Vector3(x, y, z);
                         } else
                         {
-                            Debug.LogWarning($"Ligne {lineNumber} : erreur de parsing pour landmark {i}");
                             frame.landmarks[i] = Vector3.zero;
                         }
                     }
 
-                    sequence.frames.Add(frame);
+                    // Ajout à la séquence du label
+                    if (!groupedSequences.ContainsKey(frame.label))
+                        groupedSequences[frame.label] = new HandSequence();
+
+                    groupedSequences[frame.label].frames.Add(frame);
                 }
             }
 
-            Debug.Log($"Chargé {sequence.frames.Count} frames depuis {csvFileName}");
+            // Sélectionner la première vidéo par défaut
+            if (groupedSequences.Count > 0)
+            {
+                currentLabel = groupedSequences.Keys.First();
+                currentSequence = groupedSequences[currentLabel];
+            }
 
-            // Appel du callback si défini
+            Debug.Log($"Chargé {groupedSequences.Count} vidéos depuis {csvFileName}");
+
             callback?.Invoke();
         } catch (Exception ex)
         {
             Debug.LogError($"Erreur lecture CSV : {ex.Message}");
         }
     }
+
+    public void SetVideo(string label)
+    {
+        if (!groupedSequences.ContainsKey(label))
+        {
+            Debug.LogWarning($"Vidéo '{label}' introuvable.");
+            return;
+        }
+
+        currentLabel = label;
+        currentSequence = groupedSequences[label];
+        Debug.Log($"Vidéo changée -> {label}");
+        OnVideoChanged?.Invoke();
+    }
+
+    public List<string> GetAllLabels() => groupedSequences.Keys.ToList();
 }
