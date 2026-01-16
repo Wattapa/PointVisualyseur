@@ -81,9 +81,9 @@ public class CsvHandLoader : MonoBehaviour
 
                     for (int i = 0; i < 21; i++)
                     {
-                        if (float.TryParse(values[4 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
-                            float.TryParse(values[5 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) &&
-                            float.TryParse(values[6 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+                        if (float.TryParse(values[6 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
+                            float.TryParse(values[7 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) &&
+                            float.TryParse(values[8 + i * 3], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
                             frame.landmarks[i] = new Vector3(x, y, z);
                         } else
