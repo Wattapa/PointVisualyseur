@@ -76,7 +76,7 @@ public class CsvHandLoader : MonoBehaviour
 
                     var frame = new HandFrame();
                     frame.label = values[0];
-                    if (!int.TryParse(values[3], out frame.frameIndex))
+                    if (!int.TryParse(values[5], out frame.frameIndex))
                         continue;
 
                     for (int i = 0; i < 21; i++)
